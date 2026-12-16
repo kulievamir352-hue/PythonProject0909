@@ -16,6 +16,8 @@
             justify-content: center;
             min-height: 100vh;
             text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
         }
         h1 {
             font-size: 2.5rem;
@@ -27,28 +29,59 @@
         p {
             font-size: 1.2rem;
             opacity: 0.8;
+            margin-bottom: 30px;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
         }
         .btn {
-            margin-top: 20px;
-            padding: 15px 30px;
+            padding: 15px;
             border: none;
-            border-radius: 12px;
-            font-size: 1.2rem;
+            border-radius: 15px;
+            font-size: 1rem;
             font-weight: bold;
             color: white;
-            background: linear-gradient(90deg, #fc00ff, #00dbde);
             cursor: pointer;
-            transition: transform 0.2s;
-            box-shadow: 0 0 20px rgba(252, 0, 255, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
         }
         .btn:hover {
             transform: scale(1.05);
         }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn-ai { background: linear-gradient(90deg, #00dbde, #0055ff); }
+        .btn-weather { background: linear-gradient(90deg, #f7971e, #ffd200); color: #000; }
+        .btn-game { background: linear-gradient(90deg, #fc00ff, #7f00ff); }
+        .btn-admin { background: linear-gradient(90deg, #434343, #000000); }
+        .btn-help { background: linear-gradient(90deg, #00b09b, #96c93d); }
+        .btn-full { grid-column: span 2; }
     </style>
 </head>
 <body>
     <h1>NURSUTAN BOT</h1>
     <p>Добро пожаловать в мир технологий 🚀</p>
-    <button class="btn" onclick="alert('Сайт работает!')">Нажми меня</button>
+
+    <div class="buttons">
+        <button class="btn btn-ai" onclick="sendAction('ai')">🤖 ИИ</button>
+        <button class="btn btn-weather" onclick="sendAction('weather')">🌤 Погода</button>
+        <button class="btn btn-game" onclick="sendAction('game')">🎮 Угадай число</button>
+        <button class="btn btn-admin" onclick="sendAction('admin')">⚙️ Админка</button>
+        <button class="btn btn-help btn-full" onclick="sendAction('help')">ℹ️ Помощь</button>
+    </div>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        function sendAction(action) {
+            const tg = window.Telegram.WebApp;
+            tg.sendData(JSON.stringify({ action: action }));
+            tg.close();
+        }
+    </script>
 </body>
 </html>
