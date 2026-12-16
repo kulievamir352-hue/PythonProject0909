@@ -13,54 +13,76 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             min-height: 100vh;
-            text-align: center;
             padding: 20px;
             box-sizing: border-box;
         }
         h1 {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
+            font-size: 2.2rem;
+            margin-bottom: 5px;
             background: linear-gradient(90deg, #00dbde, #fc00ff);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        p {
-            font-size: 1.2rem;
-            opacity: 0.8;
-            margin-bottom: 30px;
-        }
+        p { font-size: 1rem; opacity: 0.8; margin-bottom: 20px; }
         .buttons {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 15px;
+            gap: 12px;
             width: 100%;
-            max-width: 400px;
+            max-width: 360px;
+            margin-bottom: 20px;
         }
         .btn {
-            padding: 15px;
+            padding: 12px;
             border: none;
             border-radius: 15px;
-            font-size: 1rem;
+            font-size: 0.95rem;
             font-weight: bold;
             color: white;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
         }
-        .btn:hover {
-            transform: scale(1.05);
-        }
-        .btn:active {
-            transform: scale(0.95);
-        }
+        .btn:hover { transform: scale(1.03); }
+        .btn:active { transform: scale(0.97); }
         .btn-ai { background: linear-gradient(90deg, #00dbde, #0055ff); }
         .btn-weather { background: linear-gradient(90deg, #f7971e, #ffd200); color: #000; }
         .btn-game { background: linear-gradient(90deg, #fc00ff, #7f00ff); }
-        .btn-admin { background: linear-gradient(90deg, #434343, #000000); }
         .btn-help { background: linear-gradient(90deg, #00b09b, #96c93d); }
-        .btn-full { grid-column: span 2; }
+        #output {
+            width: 100%;
+            max-width: 360px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 15px;
+            padding: 15px;
+            font-size: 0.95rem;
+            white-space: pre-wrap;
+            min-height: 100px;
+            display: none;
+        }
+        input, textarea {
+            width: 100%;
+            max-width: 360px;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            margin-top: 10px;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            display: none;
+        }
+        button.send {
+            margin-top: 8px;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            background: #00dbde;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -68,19 +90,182 @@
     <p>Добро пожаловать в мир технологий 🚀</p>
 
     <div class="buttons">
-        <button class="btn btn-ai" onclick="sendAction('ai')">🤖 ИИ</button>
-        <button class="btn btn-weather" onclick="sendAction('weather')">🌤 Погода</button>
-        <button class="btn btn-game" onclick="sendAction('game')">🎮 Угадай число</button>
-        <button class="btn btn-admin" onclick="sendAction('admin')">⚙️ Админка</button>
-        <button class="btn btn-help btn-full" onclick="sendAction('help')">ℹ️ Помощь</button>
+        <button class="btn btn-ai" onclick="showAI()">🤖 ИИ</button>
+        <button class="btn btn-weather" onclick="showWeather()">🌤 Погода</button>
+        <button class="btn btn-game" onclick="startGame()">🎮 Угадай число</button>
+        <button class="btn btn-help" onclick="showHelp()">ℹ️ Помощь</button>
     </div>
+
+    <div id="output"></div>
+
+    <input type="text" id="userInput" placeholder="Введи..." />
+    <button class="send" id="sendBtn" onclick="submitInput()">Отправить</button>
 
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
-        function sendAction(action) {
-            const tg = window.Telegram.WebApp;
-            tg.sendData(JSON.stringify({ action: action }));
-            tg.close();
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const OPENROUTER_API_KEY = "ВСТАВЬ_СЮДА_КЛЮЧ_ИЗ_KEY.TXT"; // <-- вставь сюда свой ключ OpenRouter
+        const WEATHER_API_KEY = "8c6cec524cbf2309357f5884348b64c5";
+
+        let currentMode = "";
+        let secretNumber = 0;
+        let attempts = 0;
+        let weatherResults = [];
+
+        function showOutput(text) {
+            const out = document.getElementById("output");
+            out.style.display = "block";
+            out.innerText = text;
+        }
+
+        function showInput(placeholder) {
+            const inp = document.getElementById("userInput");
+            const btn = document.getElementById("sendBtn");
+            inp.style.display = "block";
+            btn.style.display = "block";
+            inp.placeholder = placeholder;
+            inp.value = "";
+            inp.focus();
+        }
+
+        function hideInput() {
+            document.getElementById("userInput").style.display = "none";
+            document.getElementById("sendBtn").style.display = "none";
+        }
+
+        function showAI() {
+            currentMode = "ai";
+            showOutput("Задай свой вопрос...");
+            showInput("Введи вопрос");
+        }
+
+        function showWeather() {
+            currentMode = "weather";
+            showOutput("Введи город (на английском):");
+            showInput("Например: Tashkent");
+        }
+
+        function startGame() {
+            currentMode = "game";
+            secretNumber = Math.floor(Math.random() * 100) + 1;
+            attempts = 0;
+            showOutput("Я загадал число от 1 до 100. Попробуй угадать!");
+            showInput("Введи число");
+        }
+
+        function showHelp() {
+            currentMode = "";
+            showOutput("Я умею:\n1. Отвечать на вопросы (ИИ).\n2. Показывать погоду.\n3. Играть в угадай число.");
+            hideInput();
+        }
+
+        async function submitInput() {
+            const input = document.getElementById("userInput").value.trim();
+            if (!input) return;
+
+            if (currentMode === "ai") {
+                showOutput("⏳ Думаю...");
+                hideInput();
+                try {
+                    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            model: "openrouter/free",
+                            messages: [{ role: "user", content: input }]
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.choices && data.choices[0]) {
+                        showOutput(data.choices[0].message.content);
+                    } else {
+                        showOutput("Ошибка: " + JSON.stringify(data));
+                    }
+                } catch (e) {
+                    showOutput("Ошибка подключения: " + e);
+                }
+                showInput("Введи вопрос");
+            }
+            else if (currentMode === "weather") {
+                showOutput("⏳ Ищу города...");
+                hideInput();
+                try {
+                    const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(input)}&count=5&language=en&format=json`);
+                    const geoData = await geoRes.json();
+                    if (!geoData.results || geoData.results.length === 0) {
+                        showOutput("Город не найден.");
+                        showInput("Введи город");
+                        return;
+                    }
+
+                    if (geoData.results.length === 1) {
+                        const r = geoData.results[0];
+                        await showWeatherForCity(r.latitude, r.longitude, r.name, r.country);
+                        return;
+                    }
+
+                    weatherResults = geoData.results;
+                    let text = "Выбери город:\n\n";
+                    geoData.results.forEach((r, i) => {
+                        text += `${i+1}. ${r.name}, ${r.country}\n`;
+                    });
+                    showOutput(text);
+                    showInput("Напиши номер города (1-5)");
+                    currentMode = "weather_choice";
+                } catch (e) {
+                    showOutput("Ошибка: " + e);
+                }
+            }
+            else if (currentMode === "weather_choice") {
+                const idx = parseInt(input) - 1;
+                if (isNaN(idx) || idx < 0 || idx >= weatherResults.length) {
+                    showOutput("Неверный номер. Попробуй ещё раз.");
+                    showInput("Напиши номер города (1-5)");
+                    return;
+                }
+                const r = weatherResults[idx];
+                await showWeatherForCity(r.latitude, r.longitude, r.name, r.country);
+                currentMode = "weather";
+            }
+            else if (currentMode === "game") {
+                const guess = parseInt(input);
+                if (isNaN(guess)) {
+                    showOutput("Введи число!");
+                    showInput("Введи число");
+                    return;
+                }
+                attempts++;
+                if (guess < secretNumber) showOutput(`📉 Больше! (Попытка: ${attempts})`);
+                else if (guess > secretNumber) showOutput(`📈 Меньше! (Попытка: ${attempts})`);
+                else {
+                    showOutput(`🎉 УГАДАЛ! Число ${secretNumber}. Попыток: ${attempts}`);
+                    hideInput();
+                    return;
+                }
+                showInput("Введи число");
+            }
+        }
+
+        async function showWeatherForCity(lat, lon, cityName, country) {
+            showOutput(`⏳ Загружаю погоду для ${cityName}...`);
+            try {
+                const wRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${WEATHER_API_KEY}&units=metric&lang=ru`);
+                const wData = await wRes.json();
+                if (wData.main) {
+                    const text = `🌤 Погода в ${cityName} (${country}):\n🌡 ${wData.main.temp}°C (ощущается как ${wData.main.feels_like}°C)\n☁️ ${wData.weather[0].description}\n💧 Влажность: ${wData.main.humidity}%\n💨 Ветер: ${(wData.wind.speed * 3.6).toFixed(1)} км/ч\n🎚 Давление: ${Math.round(wData.main.pressure * 0.75)} мм рт. ст.`;
+                    showOutput(text);
+                } else {
+                    showOutput("Ошибка API погоды: " + JSON.stringify(wData));
+                }
+            } catch (e) {
+                showOutput("Ошибка: " + e);
+            }
+            hideInput();
         }
     </script>
 </body>
